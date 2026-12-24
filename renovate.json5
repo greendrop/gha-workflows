@@ -8,6 +8,19 @@
   // release-please が PR タイトル（squash merge のコミットメッセージ）からバージョンを決めるため、Conventional Commits にする
   semanticCommits: "enabled",
   packageRules: [
+    // major / minor / patch の PR は deps-ai-review ワークフローで AI エージェントがレビューする
+    // 付けるのは deps-ai-review:pending だけ。以降の状態ラベルはワークフローが付け替える
+    {
+      matchUpdateTypes: ["major", "minor", "patch"],
+      addLabels: ["deps-ai-review:pending"],
+    },
+    // deps-ai-review:manual-merge を付けた PR は、AI レビューが pass でも自動マージせず、レビュー結果だけ示して手動でマージする
+    // 付けない PR（minor / patch）は、pass なら自動マージする（Actions variable DEPS_AI_REVIEW_AUTO_MERGE が true のとき）
+    // メジャー更新でも自動マージしてよいパッケージは、否定パターンで除外する（例: matchPackageNames: ['!actions/checkout']）
+    {
+      matchUpdateTypes: ["major"],
+      addLabels: ["deps-ai-review:manual-merge"],
+    },
     // GitHub Actions
     // composite action・reusable workflow の中のアクションの更新は呼び出し側に届ける必要があるため、fix としてリリースする
     // （このリポジトリ用のワークフローだけの更新でもリリースされるが、区別しないで簡単にしておく）

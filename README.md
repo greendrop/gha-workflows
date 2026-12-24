@@ -85,8 +85,18 @@ on:
       - unlabeled
 
 # 途中キャンセルでラベルが中途半端に残るのを防ぐため、PR ごとにキャンセルせずに順番に実行する
+# 待機できる実行はグループごとに 1 つだけで、後から来た実行が待機中の実行をキャンセルする
+# 処理しないラベルのイベント（条件は prepare ジョブの if と同じ）は実行ごとに別のグループにし、待機中のレビューをキャンセルさせない
 concurrency:
-  group: deps-ai-review-${{ github.event.pull_request.number }}
+  group: >-
+    deps-ai-review-${{ github.event.pull_request.number }}${{
+      (
+        (github.event.action == 'labeled' &&
+          !(github.event.label.name == 'deps-ai-review:pending' && github.event.sender.login == 'renovate[bot]') &&
+          !contains(fromJSON('["deps-ai-review:retry", "deps-ai-review:pass", "deps-ai-review:manual-merge"]'), github.event.label.name)) ||
+        (github.event.action == 'unlabeled' && github.event.label.name != 'deps-ai-review:manual-merge')
+      ) && format('-ignored-{0}', github.run_id) || ''
+    }}
   cancel-in-progress: false
 
 jobs:
