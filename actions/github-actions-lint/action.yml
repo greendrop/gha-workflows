@@ -1,12 +1,12 @@
 ---
-# actionlint・ghalint・zizmor で GitHub Actions の静的解析をする（composite action）
+# arbitre・ghalint で GitHub Actions の静的解析をする（composite action）
 #
-# - actionlint: https://github.com/rhysd/actionlint
+# - arbitre: https://github.com/jdx/arbitre
 # - ghalint: https://github.com/suzuki-shunsuke/ghalint
-# - zizmor: https://github.com/zizmorcore/zizmor
 # - 呼び出し側で事前に用意するもの:
 #   - actions/checkout
 #   - 有効にしたツール（mise-action など、リポジトリに合った方法でインストールする）
+#   - shellcheck（任意。あれば arbitre が run: のスクリプトも調べる）
 #
 # 呼び出し例:
 #   steps:
@@ -16,25 +16,21 @@
 #     - uses: jdx/mise-action@<sha> # vX.Y.Z
 #     - uses: greendrop/gha-workflows/actions/github-actions-lint@<sha> # vX.Y.Z
 #       with:
-#         zizmor: false # 使わないツールは false にする
+#         ghalint: false # 使わないツールは false にする
 name: github-actions-lint
-description: actionlint・ghalint・zizmor で GitHub Actions の静的解析をする
+description: arbitre・ghalint で GitHub Actions の静的解析をする
 
 inputs:
-  actionlint:
-    description: actionlint を実行するか
+  arbitre:
+    description: arbitre を実行するか（ワークフローと composite action などを対象にする）
     required: false
     default: "true"
   ghalint:
     description: ghalint を実行するか（ワークフローを対象にする ghalint run）
     required: false
     default: "true"
-  zizmor:
-    description: zizmor を実行するか
-    required: false
-    default: "true"
   github-token:
-    description: zizmor のオンライン監査（既知の脆弱性・タグとコミットの不一致など）に使う GitHub のトークン
+    description: arbitre のオンライン監査（既知の脆弱性・タグとコミットの不一致など）に使う GitHub のトークン
     required: false
     default: ${{ github.token }}
 
@@ -44,13 +40,12 @@ runs:
     - name: Check prerequisites
       shell: bash
       env:
-        ENABLE_ACTIONLINT: ${{ inputs.actionlint }}
+        ENABLE_ARBITRE: ${{ inputs.arbitre }}
         ENABLE_GHALINT: ${{ inputs.ghalint }}
-        ENABLE_ZIZMOR: ${{ inputs.zizmor }}
       run: |
         set -euo pipefail
         errors=0
-        for tool in actionlint ghalint zizmor; do
+        for tool in arbitre ghalint; do
           var="ENABLE_${tool^^}"
           enabled="${!var}"
           if [[ "$enabled" != "true" && "$enabled" != "false" ]]; then
@@ -63,13 +58,15 @@ runs:
         done
         exit "$errors"
 
-    - name: Run actionlint
-      if: inputs.actionlint == 'true'
+    - name: Run arbitre
+      if: inputs.arbitre == 'true'
       shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
         set -euo pipefail
-        actionlint -version
-        actionlint -color
+        arbitre --version
+        arbitre --online --strict-exit
 
     - name: Run ghalint
       if: inputs.ghalint == 'true'
@@ -78,13 +75,3 @@ runs:
         set -euo pipefail
         ghalint version
         ghalint run
-
-    - name: Run zizmor
-      if: inputs.zizmor == 'true'
-      shell: bash
-      env:
-        GH_TOKEN: ${{ inputs.github-token }}
-      run: |
-        set -euo pipefail
-        zizmor --version
-        zizmor --gh-token "$GH_TOKEN" .

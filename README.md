@@ -21,7 +21,7 @@
 | action | 内容 | 呼び出し側で用意するもの |
 |---|---|---|
 | [`secret-scan`](actions/secret-scan/action.yml) | betterleaks で PR の差分コミットから秘密情報を検出する | checkout（`fetch-depth: 0`）、betterleaks |
-| [`github-actions-lint`](actions/github-actions-lint/action.yml) | actionlint・ghalint・zizmor で GitHub Actions を静的解析する（ツールごとに inputs で無効にできる） | checkout、有効にしたツール |
+| [`github-actions-lint`](actions/github-actions-lint/action.yml) | arbitre・ghalint で GitHub Actions を静的解析する（ツールごとに inputs で無効にできる） | checkout、有効にしたツール、shellcheck（任意） |
 | [`deps-ai-review/prepare`](actions/deps-ai-review/prepare/action.yml)・[`review`](actions/deps-ai-review/review/action.yml)・[`finalize`](actions/deps-ai-review/finalize/action.yml) | Renovate の更新 PR を AI エージェントでレビューし、判定結果をラベル・auto-merge・PR コメントに反映する（3 つのジョブで使う。[deps-ai-review](#deps-ai-review)） | checkout、Claude の OAuth トークン、依存のインストール（任意）、AI レビュー用の GitHub App（任意） |
 
 `.github/workflows/` の `repo-` で始まるワークフローは、このリポジトリ自身の CI・リリース用（呼び出し側からは使わない）。
@@ -251,7 +251,7 @@ Renovate の設定で、レビュー対象の PR に `deps-ai-review:pending` �
 
 ## 開発
 
-ツール（actionlint・ghalint・zizmor・yamlfmt・betterleaks・lefthook・node）は [mise](https://mise.jdx.dev/) でバージョンを固定している。CI も同じ `mise.toml` / `mise.lock` を使う。
+ツール（arbitre・ghalint・shellcheck・yamlfmt・betterleaks・lefthook・node）は [mise](https://mise.jdx.dev/) でバージョンを固定している。CI も同じ `mise.toml` / `mise.lock` を使う。
 
 ```bash
 # lefthook install も自動実行される
@@ -260,7 +260,7 @@ mise install
 
 | チェック | 手元での実行 |
 |---|---|
-| GitHub Actions の lint | `actionlint -color`、`ghalint run`、`ghalint run-action actions/*/action.yml actions/*/*/action.yml`、`zizmor --gh-token "$(gh auth token)" .` |
+| GitHub Actions の lint | `GITHUB_TOKEN="$(gh auth token)" arbitre --online --strict-exit`、`ghalint run`、`ghalint run-action actions/*/action.yml actions/*/*/action.yml` |
 | テスト | `node --test 'actions/**/*.test.cjs'` |
 | YAML の書式 | `yamlfmt -lint .`（`yamlfmt .` で修正） |
 | 秘密情報のスキャン | lefthook の pre-commit フックがコミット前に staged の変更をチェックする |
