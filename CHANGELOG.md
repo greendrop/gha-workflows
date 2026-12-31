@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.5.0](https://github.com/greendrop/gha-workflows/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **github-actions-lint:** inputs の actionlint と zizmor を削除し、arbitre（既定値 true）を追加した。 呼び出し側は arbitre をインストールするか、arbitre を false にする必要がある。
+
+### Features
+
+* **github-actions-lint:** actionlint と zizmor を arbitre に置き換える ([#16](https://github.com/greendrop/gha-workflows/issues/16)) ([46d5c3e](https://github.com/greendrop/gha-workflows/commit/46d5c3ee662adc53f493444c5c878e2e83fa9d12))
+
 ## [0.4.0](https://github.com/greendrop/gha-workflows/compare/v0.3.0...v0.4.0) (2026-10-15)
 
 
